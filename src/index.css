@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #eef4fb;
+    --bg-card: #ffffff;
+    --text-primary: #132240;
+    --text-secondary: #5a6a85;
+    --accent-blue: #2584f4;
+    --accent-teal: #17b897;
+    --accent-lavender: #8b5cf6;
+    --accent-rose: #f43f8e;
+    --accent-amber: #f59e0b;
+  }
+
+  html,
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(circle at 12% 10%, #f5f9ff 0%, #eaf2fc 48%, #eef4fb 100%);
+    color: #132240;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  }
+}
+
+.soft-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(226, 236, 248, 0.9);
+  box-shadow: 0 8px 24px -6px rgba(24, 58, 108, 0.06), 0 2px 6px -1px rgba(24, 58, 108, 0.03);
+}
+
+.soft-pill-bar {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(222, 234, 248, 0.95);
+  box-shadow: 0 6px 20px -4px rgba(24, 58, 108, 0.06);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd8ea;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a9bdd8;
+}
