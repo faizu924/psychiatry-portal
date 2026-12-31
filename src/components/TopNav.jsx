@@ -13,6 +13,8 @@ import {
   Clock,
   CheckCircle2,
   LogOut,
+  Menu,
+  X,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -45,6 +47,7 @@ function BloomLifeLogo() {
 export default function TopNav({ activeTab, onSelectTab, alerts = [], onDismissAlert, onLogout }) {
   const [showNotif, setShowNotif] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export default function TopNav({ activeTab, onSelectTab, alerts = [], onDismissA
   const closeMenus = () => {
     setShowNotif(false);
     setShowProfile(false);
+    setShowMobileMenu(false);
   };
 
   const renderNavButtons = (compact = false) =>
@@ -86,8 +90,8 @@ export default function TopNav({ activeTab, onSelectTab, alerts = [], onDismissA
 
   return (
     <>
-      <header className="relative z-30 bg-[#eef4fb]/90 border-b border-[#e0ebf7]/70">
-        {(showNotif || showProfile) && (
+      <header className="sticky top-0 md:relative z-30 bg-[#eef4fb]/90 backdrop-blur-md border-b border-[#e0ebf7]/70">
+        {(showNotif || showProfile || showMobileMenu) && (
           <div className="fixed inset-0 z-40" onClick={closeMenus} aria-hidden="true" />
         )}
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
@@ -119,6 +123,7 @@ export default function TopNav({ activeTab, onSelectTab, alerts = [], onDismissA
                 onClick={() => {
                   setShowNotif((prev) => !prev);
                   setShowProfile(false);
+                  setShowMobileMenu(false);
                 }}
                 aria-label="Clinical Notifications"
                 className="relative p-2 rounded-xl hover:bg-[#f1f6fd] transition-colors cursor-pointer"
@@ -197,6 +202,7 @@ export default function TopNav({ activeTab, onSelectTab, alerts = [], onDismissA
                 onClick={() => {
                   setShowProfile((prev) => !prev);
                   setShowNotif(false);
+                  setShowMobileMenu(false);
                 }}
                 className="flex items-center gap-1.5 pl-1 pr-1.5 py-0.5 rounded-xl hover:bg-[#f1f6fd] transition-colors cursor-pointer"
               >
@@ -242,23 +248,73 @@ export default function TopNav({ activeTab, onSelectTab, alerts = [], onDismissA
                 </div>
               )}
             </div>
+
+            {/* Mobile 3-line Hamburger Menu Button (mobile view only) */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowMobileMenu((prev) => !prev);
+                setShowNotif(false);
+                setShowProfile(false);
+              }}
+              aria-label={showMobileMenu ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={showMobileMenu}
+              className="md:hidden p-2 rounded-xl hover:bg-[#f1f6fd] transition-colors cursor-pointer"
+            >
+              {showMobileMenu ? (
+                <X className="w-5 h-5 text-[#132240]" />
+              ) : (
+                <Menu className="w-5 h-5 text-[#132240]" />
+              )}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile / Tablet horizontal nav (at top when not scrolled) */}
+      {/* Mobile 3-line Dropdown Navigation (mobile view only) */}
+      {showMobileMenu && (
+        <nav
+          aria-label="Mobile Department Navigation"
+          className="md:hidden absolute left-4 right-4 top-[76px] z-50 bg-white border border-[#dce6f4] shadow-xl rounded-2xl p-2.5 flex flex-col gap-1"
+        >
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onSelectTab(item.id);
+                  setShowMobileMenu(false);
+                }}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#e8f2ff] text-[#1d75e8]'
+                    : 'text-[#334155] hover:bg-[#f4f8fe] hover:text-[#132240]'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? 'text-[#1d75e8]' : 'text-[#475569]'}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* Tablet horizontal nav (at top when not scrolled, hidden on mobile) */}
       {!isScrolled && (
-        <div className="xl:hidden px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+        <div className="hidden md:flex xl:hidden px-4 pb-2.5 items-center gap-1.5 overflow-x-auto">
           {renderNavButtons(true)}
         </div>
       )}
     </header>
 
-      {/* Bottom Floating Navigation Pill when scrolled down (works on both mobile & desktop) */}
+      {/* Bottom Floating Navigation Pill when scrolled down (tablet & desktop only, hidden on mobile) */}
       {isScrolled && (
         <nav
           aria-label="Bottom Department Navigation"
-          className="flex fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] overflow-x-auto items-center gap-1 soft-pill-bar bg-white/95 backdrop-blur-md rounded-2xl px-2 py-1.5 shadow-xl"
+          className="hidden md:flex fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] overflow-x-auto items-center gap-1 soft-pill-bar bg-white/95 backdrop-blur-md rounded-2xl px-2 py-1.5 shadow-xl"
         >
           {renderNavButtons(true)}
         </nav>
