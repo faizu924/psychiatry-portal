@@ -1,65 +1,79 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
-  Calendar,
+  CalendarDays,
   Plus,
-  Users,
-  Flower2,
-  MessageSquare,
-  CalendarClock,
   Search,
-  Eye,
-  Pencil,
-  MoreHorizontal,
+  Clock,
+  CheckCircle2,
+  XCircle,
   Stethoscope,
-  ChevronLeft,
-  ChevronRight,
+  X,
 } from 'lucide-react';
-import { KpiCard, PatientAvatar, StatusPill } from '../components/Badges';
-import { formatShortDate } from '../utils/dateTime';
+import { PatientAvatar, StatusPill } from '../components/Badges';
 
-const TYPE_PILL = {
-  Consultation: { bg: 'bg-[#e6f1fe] text-[#1d75e8]', icon: Stethoscope, label: 'Consultation' },
-  Therapy: { bg: 'bg-[#e2f9f2] text-[#15803d]', icon: Flower2, label: 'Therapy Session' },
-  Counselling: { bg: 'bg-[#fdebf3] text-[#db2777]', icon: MessageSquare, label: 'Counselling' },
-  'Follow-up': { bg: 'bg-[#f1ebfe] text-[#7c3aed]', icon: CalendarClock, label: 'Follow-up' },
-};
+function getPriorityStyle(priority = 'Medium') {
+  if (priority === 'High') return { bg: 'bg-[#fee2e2]', text: 'text-[#dc2626]' };
+  if (priority === 'Low') return { bg: 'bg-[#dcfce7]', text: 'text-[#15803d]' };
+  return { bg: 'bg-[#fef3c7]', text: 'text-[#d97706]' };
+}
 
-export default function AppointmentsView({ appointments, onOpenBookModal, onOpenPatientOmr, onOpenDetail, onCycleStatus }) {
-  const [filterType, setFilterType] = useState('All');
+export default function AppointmentsView({
+  appointments,
+  onOpenBookModal,
+  onOpenPatientOmr,
+  onCycleStatus,
+}) {
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [selectedId, setSelectedId] = useState(appointments[0]?.id || null);
 
-  const filtered = appointments.filter((a) => {
-    const matchesType = filterType === 'All' || a.type === filterType;
+  const enrichedAppointments = useMemo(() => {
+    return appointments.map((apt, idx) => ({
+      ...apt,
+      gender: apt.gender || (apt.patientName === 'Priya Kumar' ? 'Female' : 'Male'),
+      priority: apt.priority || (idx === 1 ? 'High' : idx === 0 ? 'Medium' : 'Low'),
+      reason: apt.reason || apt.type || 'Consultation',
+      date: apt.date || '2026-12-21',
+    }));
+  }, [appointments]);
+
+  const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    const matchesSearch =
-      !q ||
-      a.patientName.toLowerCase().includes(q) ||
-      a.uhid.toLowerCase().includes(q) ||
-      (a.mobile && a.mobile.includes(q));
-    return matchesType && matchesSearch;
-  });
+    return enrichedAppointments.filter((a) => {
+      const matchStatus = statusFilter === 'All' || a.status === statusFilter;
+      const matchSearch =
+        !q ||
+        a.patientName.toLowerCase().includes(q) ||
+        a.uhid.toLowerCase().includes(q) ||
+        a.reason.toLowerCase().includes(q);
+      return matchStatus && matchSearch;
+    });
+  }, [enrichedAppointments, search, statusFilter]);
 
-  const tabs = [
-    { id: 'All', label: `All Appointments (${28 + Math.max(0, appointments.length - 8)})` },
-    { id: 'Consultation', label: 'Consultation (14)' },
-    { id: 'Therapy', label: 'Therapy (08)' },
-    { id: 'Counselling', label: 'Counselling (06)' },
-    { id: 'Follow-up', label: 'Follow-up (12)' },
-  ];
+  const handleStatusAction = (e, apt, newStatus, openEmr = false) => {
+    e.stopPropagation();
+    if (onCycleStatus) {
+      onCycleStatus(apt.id, newStatus);
+    }
+    if (openEmr && onOpenPatientOmr) {
+      onOpenPatientOmr({ ...apt, status: newStatus });
+    }
+  };
 
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="soft-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-2xl bg-[#e6f1fe] text-[#2584f4] flex items-center justify-center shrink-0 mt-0.5">
-            <Calendar className="w-5 h-5" />
+            <CalendarDays className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-extrabold text-[#132240]">Appointments</h1>
-            <p className="text-sm text-[#475569]">
-              Manage patient consultations, therapy and counselling sessions
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#132240]">
+              Appointments
+            </h1>
+            <p className="text-xs sm:text-sm text-[#475569]">
+              Select a patient from the queue or click any appointment card, then click Start Consultation to open their EMR
             </p>
           </div>
         </div>
@@ -67,200 +81,250 @@ export default function AppointmentsView({ appointments, onOpenBookModal, onOpen
         <button
           type="button"
           onClick={onOpenBookModal}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#17b897] to-[#20c9a6] text-white text-sm font-bold shadow-sm hover:brightness-95 transition cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#17b897] to-[#20c9a6] text-white text-sm font-bold shadow-sm hover:brightness-95 transition cursor-pointer self-start sm:self-auto shrink-0"
         >
           <Plus className="w-4 h-4" />
-          Book Appointment
+          New Appointment
         </button>
       </div>
 
-      {/* 5 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <KpiCard icon={Calendar} tone="blue" label="Today's Appointments" value="28" trend="↑ +12%" />
-        <KpiCard icon={Users} tone="teal" label="Consultations" value="14" />
-        <KpiCard icon={Flower2} tone="mint" label="Therapy Sessions" value="08" />
-        <KpiCard icon={MessageSquare} tone="pink" label="Counselling Sessions" value="06" />
-        <KpiCard icon={CalendarClock} tone="lavender" label="Follow-ups" value="12" />
+      {/* Search & Status Filter */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex items-center gap-2 bg-white border border-[#dce6f4] rounded-xl px-3.5 py-2.5 flex-1 max-w-md shadow-2xs">
+          <Search className="w-4 h-4 text-[#64748b] shrink-0" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by patient name, UHID or consultation reason"
+            className="w-full bg-transparent text-sm text-[#132240] placeholder:text-[#94a3b8] focus:outline-none"
+          />
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          aria-label="Filter by appointment status"
+          className="bg-white border border-[#dce6f4] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#132240] focus:outline-none cursor-pointer"
+        >
+          <option value="All">All Statuses</option>
+          <option value="Consultation">Consultation</option>
+          <option value="In Progress">In Progress</option>
+          <option value="In Consultation">In Consultation</option>
+          <option value="Waiting">Waiting</option>
+          <option value="Scheduled">Scheduled</option>
+          <option value="Completed">Completed</option>
+          <option value="Not Came">Not Came</option>
+        </select>
       </div>
 
-      {/* Table Card */}
-      <div className="soft-card rounded-3xl p-5 space-y-4">
-        {/* Filter Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilterType(tab.id)}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  filterType === tab.id
-                    ? 'bg-[#1d75e8] text-white shadow-xs'
-                    : 'bg-[#f4f8fe] text-[#334155] hover:bg-[#e8f1fc]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+      {/* Split Layout: Left Patient List + Right Cards Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Patient Queue */}
+        <aside
+          aria-label="Patient Queue"
+          className="lg:col-span-3 soft-card rounded-2xl p-3.5 space-y-2"
+        >
+          <div className="text-xs font-bold text-[#64748b] tracking-wide px-1 pb-1">
+            PATIENT LIST ({filtered.length})
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#dce6f4] bg-white text-xs font-semibold text-[#132240]">
-              <Calendar className="w-3.5 h-3.5 text-[#475569]" />
-              <span>{formatShortDate()}</span>
+          {filtered.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[#64748b]">
+              No patients match your search or filter.
             </div>
-            <div className="relative w-full sm:w-auto">
-              <Search className="w-4 h-4 text-[#64748b] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by Patient / UHID / Mobile"
-                className="pl-9 pr-3.5 py-2 rounded-xl border border-[#dce6f4] bg-white text-xs text-[#132240] w-full sm:w-64 focus:outline-none focus:border-[#2584f4]"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#f3f8fe] text-xs font-bold text-[#132240]">
-                <th className="py-3 px-4 rounded-l-xl">Time</th>
-                <th className="py-3 px-3">Patient Name</th>
-                <th className="py-3 px-3">Age / Gender</th>
-                <th className="py-3 px-3">Appointment Type</th>
-                <th className="py-3 px-3">Reason / Concern</th>
-                <th className="py-3 px-3">Consultant / Counsellor</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-4 rounded-r-xl text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f1f5f9] text-[13.5px]">
-              {filtered.map((apt) => {
-                const pill = TYPE_PILL[apt.type] || TYPE_PILL.Consultation;
-                const PillIcon = pill.icon;
+          ) : (
+            <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-0.5">
+              {filtered.map((apt, idx) => {
+                const isSelected = selectedId === apt.id;
                 return (
-                  <tr
+                  <button
                     key={apt.id}
-                    onClick={() => onOpenPatientOmr(apt)}
-                    className="hover:bg-[#f8fbff] transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => setSelectedId(apt.id)}
+                    className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl text-left transition cursor-pointer border ${
+                      isSelected
+                        ? 'bg-[#e8f2ff] border-[#bfd9fc]'
+                        : 'bg-white border-transparent hover:bg-[#f4f8fe]'
+                    }`}
                   >
-                    <td className="py-3.5 px-4 font-medium text-[#334155] whitespace-nowrap">
-                      {apt.time}
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <div className="flex items-center gap-2.5">
-                        <PatientAvatar name={apt.patientName} />
-                        <span className="font-bold text-[#132240] hover:text-[#1d75e8] whitespace-nowrap">
-                          {apt.patientName}
-                        </span>
+                    <span
+                      className={`w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                        isSelected
+                          ? 'bg-[#2584f4] text-white'
+                          : 'bg-[#eef4fb] text-[#475569]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-[13px] text-[#142033] truncate">
+                        {apt.patientName}
                       </div>
-                    </td>
-                    <td className="py-3.5 px-3 text-[#334155] whitespace-nowrap">
-                      {apt.age} Y / {apt.gender}
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${pill.bg}`}
-                      >
-                        <PillIcon className="w-3.5 h-3.5" />
-                        {pill.label}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-3 text-[#334155] whitespace-nowrap">{apt.reason}</td>
-                    <td className="py-3.5 px-3 text-[#334155] whitespace-nowrap">{apt.clinician}</td>
-                    <td className="py-3.5 px-3" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => onCycleStatus(apt.id)}
-                        title="Click to update status"
-                        className="cursor-pointer"
-                      >
-                        <StatusPill status={apt.status} />
-                      </button>
-                    </td>
-                    <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onOpenPatientOmr(apt)}
-                          className="p-1.5 rounded-full bg-[#e6f1fe] text-[#2584f4] hover:bg-[#d5e7fd] cursor-pointer"
-                          title="Open Patient OMR"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onCycleStatus(apt.id)}
-                          className="p-1.5 rounded-full bg-[#e6f1fe] text-[#2584f4] hover:bg-[#d5e7fd] cursor-pointer"
-                          title="Advance Status"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenDetail({
-                              title: `${apt.patientName} — Appointment Summary`,
-                              subtitle: `${apt.uhid} • ${apt.time} • ${apt.date}`,
-                              fields: {
-                                'Appointment Type': pill.label,
-                                'Age / Gender': `${apt.age} Y / ${apt.gender}`,
-                                'Reason / Concern': apt.reason,
-                                Clinician: apt.clinician,
-                                Mobile: apt.mobile || '98401 22310',
-                                Status: apt.status,
-                              },
-                            })
-                          }
-                          className="p-1.5 rounded-full text-[#475569] hover:bg-[#f1f5f9] cursor-pointer"
-                          title="Quick Summary"
-                        >
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
+                      <div className="text-[11.5px] text-[#64748b] truncate">
+                        {apt.reason}
                       </div>
-                    </td>
-                  </tr>
+                    </div>
+                  </button>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          )}
+        </aside>
 
-        {/* Pagination */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs text-[#475569]">
-          <span>Showing 1 – {filtered.length} of 28 appointments</span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="w-8 h-8 rounded-xl border border-[#dce6f4] flex items-center justify-center hover:bg-[#f4f8fe] cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setPage(n)}
-                className={`w-8 h-8 rounded-xl font-bold cursor-pointer ${
-                  page === n
-                    ? 'bg-[#1d75e8] text-white'
-                    : 'border border-[#dce6f4] text-[#334155] hover:bg-[#f4f8fe]'
-                }`}
-              >
-                {n}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(5, p + 1))}
-              className="w-8 h-8 rounded-xl border border-[#dce6f4] flex items-center justify-center hover:bg-[#f4f8fe] cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+        {/* Right Cards Grid */}
+        <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.length === 0 ? (
+            <div className="col-span-full soft-card rounded-2xl p-10 text-center text-sm text-[#64748b]">
+              No appointments found.
+            </div>
+          ) : (
+            filtered.map((apt) => {
+              const isExpanded = selectedId === apt.id;
+              const prio = getPriorityStyle(apt.priority);
+
+              if (isExpanded) {
+                return (
+                  <div
+                    key={apt.id}
+                    className="col-span-full soft-card rounded-2xl p-4 sm:p-5 border-2 border-[#2584f4]/30"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-5 items-start">
+                      {/* Left Section */}
+                      <div className="flex flex-col items-center text-center">
+                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2584f4] to-[#17b897] text-white font-display font-extrabold text-2xl flex items-center justify-center shadow-sm mb-2">
+                          {apt.patientName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="font-bold text-sm text-[#142033]">
+                          {apt.patientName}
+                        </div>
+                        <div className="mt-1.5">
+                          <StatusPill status={apt.status} />
+                        </div>
+                      </div>
+
+                      {/* Right Section */}
+                      <div>
+                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#e5eaf0] mb-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-[15px] text-[#142033]">
+                              {apt.patientName}
+                            </span>
+                            <StatusPill status={apt.status} />
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Close expanded card"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedId(null);
+                            }}
+                            className="p-1.5 rounded-lg hover:bg-[#f1f6fd] text-[#64748b] cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {/* 5 Numbered Details */}
+                        <div className="space-y-1.5 text-[12.5px]">
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[#64748b]">1. Name</span>
+                            <strong className="text-[#142033]">{apt.patientName}</strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[#64748b]">2. Appointment date</span>
+                            <strong className="text-[#142033]">{apt.date}</strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[#64748b]">3. Age</span>
+                            <strong className="text-[#142033]">{apt.age} Y</strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[#64748b]">4. Patient visit</span>
+                            <strong className="text-[#142033]">{apt.type}</strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[#64748b]">5. Status</span>
+                            <strong className="text-[#142033]">{apt.status}</strong>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-[#e5eaf0]">
+                          <button
+                            type="button"
+                            onClick={(e) => handleStatusAction(e, apt, 'Completed')}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00bf83] text-white text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Complete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleStatusAction(e, apt, 'Not Came')}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#fee2e2] text-[#dc2626] border border-[#fecaca] text-xs font-bold hover:bg-[#fecaca]/60 transition cursor-pointer"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Not Came
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              handleStatusAction(e, apt, 'In Consultation', true)
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00a6df] text-white text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                          >
+                            <Stethoscope className="w-3.5 h-3.5" /> Start Consultation
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={apt.id}
+                  onClick={() => setSelectedId(apt.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedId(apt.id);
+                    }
+                  }}
+                  className="soft-card rounded-2xl p-4 flex flex-col justify-between cursor-pointer hover:border-[#bfd9fc] transition"
+                >
+                  <div>
+                    <div className="flex justify-center mb-2.5">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${prio.bg} ${prio.text}`}
+                      >
+                        {apt.priority}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col items-center text-center">
+                      <PatientAvatar name={apt.patientName} />
+                      <div className="font-bold text-sm text-[#142033] mt-2">
+                        {apt.patientName}
+                      </div>
+                      <div className="text-xs text-[#64748b] mt-0.5">{apt.reason}</div>
+                      <div className="text-[11.5px] text-[#64748b] mt-1.5">
+                        {apt.age} Y • {apt.gender}
+                      </div>
+                      <div className="text-[11.5px] font-semibold text-[#142033] mt-0.5">
+                        {apt.uhid}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-center mt-3 pt-2.5 border-t border-[#e5eaf0]">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e6f1fe] text-[#1d75e8] text-[11.5px] font-semibold">
+                      <Clock className="w-3 h-3" /> {apt.time}
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </div>
