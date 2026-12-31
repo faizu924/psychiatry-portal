@@ -171,7 +171,7 @@ export default function AppointmentsView({
         </aside>
 
         {/* Right Cards Grid */}
-        <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {filtered.length === 0 ? (
             <div className="col-span-full soft-card rounded-2xl p-10 text-center text-sm text-[#64748b]">
               No appointments found.
@@ -185,25 +185,25 @@ export default function AppointmentsView({
                 return (
                   <div
                     key={apt.id}
-                    className="col-span-full soft-card rounded-2xl p-4 sm:p-5 border-2 border-[#2584f4]/30"
+                    className="sm:col-span-2 soft-card rounded-2xl p-4 border border-[#38bdf8] bg-white"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-5 items-start">
+                    <div className="grid grid-cols-1 sm:grid-cols-[135px_1fr] gap-4 items-start">
                       {/* Left Section */}
                       <div className="flex flex-col items-center text-center">
-                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2584f4] to-[#17b897] text-white font-display font-extrabold text-2xl flex items-center justify-center shadow-sm mb-2">
+                        <div className="w-28 h-24 rounded-2xl bg-[#ebf6fc] text-[#0099d6] font-display font-extrabold text-3xl flex items-center justify-center mb-2">
                           {apt.patientName.charAt(0).toUpperCase()}
                         </div>
-                        <div className="font-bold text-sm text-[#142033]">
+                        <div className="font-bold text-[13.5px] text-[#142033]">
                           {apt.patientName}
                         </div>
-                        <div className="mt-1.5">
+                        <div className="mt-1">
                           <StatusPill status={apt.status} />
                         </div>
                       </div>
 
                       {/* Right Section */}
                       <div>
-                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#e5eaf0] mb-3">
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#e5eaf0] mb-2.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-[15px] text-[#142033]">
                               {apt.patientName}
@@ -217,14 +217,14 @@ export default function AppointmentsView({
                               e.stopPropagation();
                               setSelectedId(null);
                             }}
-                            className="p-1.5 rounded-lg hover:bg-[#f1f6fd] text-[#64748b] cursor-pointer"
+                            className="w-7 h-7 rounded-full border border-[#e5eaf0] flex items-center justify-center hover:bg-[#f1f6fd] text-[#64748b] cursor-pointer"
                           >
-                            <X className="w-4 h-4" />
+                            <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
                         {/* 5 Numbered Details */}
-                        <div className="space-y-1.5 text-[12.5px]">
+                        <div className="space-y-1 text-[12px]">
                           <div className="flex justify-between gap-2">
                             <span className="text-[#64748b]">1. Name</span>
                             <strong className="text-[#142033]">{apt.patientName}</strong>
@@ -247,18 +247,18 @@ export default function AppointmentsView({
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-[#e5eaf0]">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-2.5 border-t border-[#e5eaf0]">
                           <button
                             type="button"
                             onClick={(e) => handleStatusAction(e, apt, 'Completed')}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00bf83] text-white text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#00bf83] text-white text-[11.5px] font-bold whitespace-nowrap hover:brightness-95 transition cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Complete
                           </button>
                           <button
                             type="button"
                             onClick={(e) => handleStatusAction(e, apt, 'Not Came')}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#fee2e2] text-[#dc2626] border border-[#fecaca] text-xs font-bold hover:bg-[#fecaca]/60 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#fee2e2] text-[#dc2626] border border-[#fecaca] text-[11.5px] font-bold whitespace-nowrap hover:bg-[#fecaca]/60 transition cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Not Came
                           </button>
@@ -267,7 +267,7 @@ export default function AppointmentsView({
                             onClick={(e) =>
                               handleStatusAction(e, apt, 'In Consultation', true)
                             }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00a6df] text-white text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#00a6df] text-white text-[11.5px] font-bold whitespace-nowrap hover:brightness-95 transition cursor-pointer"
                           >
                             <Stethoscope className="w-3.5 h-3.5" /> Start Consultation
                           </button>
