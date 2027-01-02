@@ -29,17 +29,15 @@ const NAV_ITEMS = [
 
 function BloomLifeLogo() {
   return (
-    <div className="flex items-center gap-3 select-none">
+    <div className="flex flex-col items-start select-none">
       <img
         src="/bloomlife-logo.png"
         alt="BloomLife Hospital"
-        className="h-9 w-auto object-contain"
+        className="h-7 sm:h-8 w-auto object-contain"
       />
-      <div className="hidden sm:block pl-2.5 border-l border-[#dce6f4]">
-        <p className="text-[12px] font-bold text-[#132240] leading-tight">
-          Psychiatry &amp; Counselling
-        </p>
-      </div>
+      <p className="mt-0.5 text-[10px] sm:text-[11px] font-bold text-[#132240] leading-tight tracking-tight">
+        Psychiatry &amp; Counselling
+      </p>
     </div>
   );
 }
